@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arcana Duel — A Card Duel of Ember &amp; Aegis</title>
+<style>
+:root{
+  --gold:#e8c268; --gold2:#b98a2f; --ink:#241a12; --parch:#fff6df; --parch2:#f3e2b8;
+  --felt1:#12705c; --felt2:#07392f; --night:#0b1026; --violet:#6d4bd8; --red:#c0392b;
+  --green:#2e9e5b; --blue:#2b6cb0; --pink:#c94f7c;
+}
+*{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:Georgia,'Times New Roman',serif; color:#fff; overflow:hidden;
+  background:
+    radial-gradient(1100px 620px at 50% -10%, #2a2f63 0%, transparent 60%),
+    radial-gradient(900px 700px at 50% 115%, #123b4d 0%, transparent 55%),
+    linear-gradient(180deg,#141a3d 0%, var(--night) 55%, #060a1c 100%);
+  user-select:none;
+}
+#app{position:relative; width:100vw; height:100vh; min-height:640px; display:flex; flex-direction:column}
+/* ---------- table ---------- */
+#table{
+  position:absolute; inset:14px 18px; border-radius:48% / 42%;
+  background:
+    radial-gradient(ellipse 62% 55% at 50% 46%, rgba(255,235,180,.16), transparent 62%),
+    radial-gradient(ellipse 100% 100% at 50% 42%, var(--felt1) 0%, #0a4a3d 58%, var(--felt2) 100%);
+  border:10px solid #4a2c17;
+  box-shadow:0 0 0 3px var(--gold2), 0 0 0 6px #2c1a0c, inset 0 0 90px rgba(0,0,0,.65), 0 24px 60px rgba(0,0,0,.6);
+}
+#table::after{content:""; position:absolute; inset:26px; border-radius:48% / 42%;
+  border:2px solid rgba(232,194,104,.4); pointer-events:none}
+#feltSigil{position:absolute; left:50%; top:47%; transform:translate(-50%,-50%);
+  font-size:210px; color:rgba(232,194,104,.10); pointer-events:none; line-height:1}
+.zone{position:relative; z-index:3; display:flex; flex-direction:column; align-items:center}
+#oppZone{padding-top:26px}
+#midZone{flex:1; justify-content:center}
+#playerZone{padding-bottom:16px}
+/* ---------- combatant bars ---------- */
+.bar{display:flex; align-items:center; gap:14px; background:linear-gradient(180deg,rgba(20,16,48,.88),rgba(10,10,34,.88));
+  border:2px solid rgba(232,194,104,.65); border-radius:16px; padding:8px 18px 8px 10px;
+  box-shadow:0 8px 22px rgba(0,0,0,.5)}
+.avatar{width:58px; height:58px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:30px; border:3px solid var(--gold); flex:none; box-shadow:0 0 16px rgba(232,194,104,.45)}
+#oppAvatar{background:radial-gradient(circle at 35% 30%,#9a7bff,#4b2a9e 70%)}
+#playerAvatar{background:radial-gradient(circle at 35% 30%,#ffd98a,#b45a1b 72%)}
+.avatar.hit{animation:shake .45s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}}
+.who{min-width:210px}
+.who .name{font-size:19px; letter-spacing:.06em; color:#ffe9b0; font-variant:small-caps}
+.hpTrack{height:16px; background:#2a0f14; border:1px solid rgba(255,255,255,.35); border-radius:9px; overflow:hidden; margin-top:4px}
+.hpFill{height:100%; width:100%; border-radius:9px; transition:width .55s ease;
+  background:linear-gradient(90deg,#8fd14f,#3f9e4d 60%,#2e7d46)}
+.hpFill.low{background:linear-gradient(90deg,#ff9a5c,#d64541)}
+.hpText{font-size:14px; margin-top:2px; color:#e8f5e2}
+.badges{display:flex; gap:8px; min-width:96px}
+.badge{display:none; align-items:center; gap:4px; font-size:16px; font-weight:bold; padding:4px 10px; border-radius:999px}
+.badge.on{display:inline-flex}
+.badge.block{background:#274b73; border:1px solid #7fb2e5; color:#cfe7ff}
+.badge.poison{background:#3d5a1e; border:1px solid #a5d66d; color:#e4ffc4}
+/* ---------- hands & cards ---------- */
+.hand{display:flex; justify-content:center; align-items:flex-end; min-height:118px}
+#oppHand{min-height:96px; margin-top:6px}
+.back{width:66px; height:94px; margin:0 -9px; border-radius:9px; border:2px solid var(--gold);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(232,194,104,.9) 0 9px, transparent 10px),
+    repeating-linear-gradient(45deg,#3b2a7a 0 8px,#2c1f5e 8px 16px);
+  box-shadow:0 6px 14px rgba(0,0,0,.5); transform-origin:50% 120%}
+#playerHand{min-height:224px; margin-top:2px}
+.card{
+  position:relative; width:148px; height:212px; margin:0 -7px; border-radius:14px; cursor:pointer;
+  background:linear-gradient(165deg,var(--parch) 0%,#fbeecb 55%,var(--parch2) 100%);
+  border:3px solid var(--gold2); color:var(--ink); padding:10px 10px 8px; text-align:left;
+  font-family:inherit; box-shadow:0 12px 24px rgba(0,0,0,.55), inset 0 0 0 2px rgba(185,138,47,.35);
+  transition:transform .16s ease, box-shadow .16s ease, filter .16s ease; transform-origin:50% 115%;
+}
+.card:hover:not(:disabled), .card:focus-visible:not(:disabled){
+  transform:translateY(-26px) rotate(0deg) scale(1.06) !important; z-index:9;
+  box-shadow:0 24px 38px rgba(0,0,0,.65), 0 0 22px rgba(232,194,104,.75); outline:none}
+.card:disabled{cursor:default; filter:grayscale(.55) brightness(.72)}
+.card .cost{position:absolute; top:-11px; left:-11px; width:38px; height:38px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#b79aff,#5b34c9 72%); color:#fff; font-size:21px; font-weight:bold;
+  display:flex; align-items:center; justify-content:center; border:2px solid #e6dcff;
+  box-shadow:0 4px 10px rgba(0,0,0,.5)}
+.card .suit{position:absolute; top:6px; right:10px; font-size:20px}
+.card .art{height:82px; margin:14px 2px 6px; border-radius:9px; display:flex; align-items:center; justify-content:center;
+  font-size:52px; color:#fff; text-shadow:0 3px 8px rgba(0,0,0,.55); border:2px solid rgba(36,26,18,.35);
+  box-shadow:inset 0 -18px 26px rgba(0,0,0,.35), inset 0 10px 18px rgba(255,255,255,.25)}
+.card.attack .art{background:linear-gradient(160deg,#e2703a,#a52a1e)}
+.card.defend .art{background:linear-gradient(160deg,#4a90c4,#1f4d73)}
+.card.heal   .art{background:linear-gradient(160deg,#e58bb1,#a83a63)}
+.card.special .art{background:linear-gradient(160deg,#9a6bff,#4b2a9e)}
+.card .cname{font-size:16.5px; font-weight:bold; text-align:center; font-variant:small-caps; letter-spacing:.03em; line-height:1.12; min-height:37px}
+.card .kind{text-align:center; font-size:11.5px; letter-spacing:.22em; text-transform:uppercase; color:#7a5a1e; margin:1px 0 4px}
+.card .desc{text-align:center; font-size:14.5px; line-height:1.25; color:#43331c}
+.card .key{position:absolute; bottom:5px; right:8px; font-size:11px; color:#8a6d35; border:1px solid #c9a959;
+  border-radius:4px; padding:0 5px; background:rgba(255,255,255,.5)}
+.card.played{animation:playFly .5s ease forwards}
+@keyframes playFly{40%{transform:translateY(-120px) scale(1.12) rotate(-3deg); opacity:1}
+  100%{transform:translateY(-190px) scale(.7) rotate(4deg); opacity:0}}
+/* ---------- middle ---------- */
+#midRow{display:flex; align-items:center; gap:34px}
+.pile{text-align:center; width:92px}
+.pileCard{width:74px; height:104px; margin:0 auto; border-radius:10px; border:2px solid var(--gold);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  box-shadow:4px 4px 0 rgba(0,0,0,.35), 8px 8px 0 rgba(0,0,0,.22)}
+.pileCard.deck{background:repeating-linear-gradient(45deg,#3b2a7a 0 8px,#2c1f5e 8px 16px); font-size:30px; color:var(--gold)}
+.pileCard.discard{background:linear-gradient(165deg,var(--parch),var(--parch2)); color:var(--ink)}
+.pileCard.discard .mini{font-size:30px}
+.pileCard.discard .miniName{font-size:10.5px; font-weight:bold; padding:0 4px; line-height:1.1}
+.pile .count{margin-top:6px; font-size:14px; color:#ffe9b0; text-shadow:0 2px 4px #000}
+#centerInfo{text-align:center; min-width:330px}
+#turnBanner{font-size:27px; letter-spacing:.14em; font-variant:small-caps; color:#ffe9b0;
+  text-shadow:0 3px 10px rgba(0,0,0,.8)}
+#turnSub{font-size:15px; color:#cfe8d8; margin-top:2px; text-shadow:0 2px 5px #000}
+#log{margin-top:10px; min-height:76px; font-size:14.5px; line-height:1.45; color:#eaf6ee;
+  background:rgba(4,26,20,.55); border:1px solid rgba(232,194,104,.35); border-radius:12px; padding:8px 14px}
+#log div:last-child{color:#ffe9b0; font-weight:bold}
+#energyBox{text-align:center; width:150px}
+#energyLabel{font-size:13px; letter-spacing:.24em; color:#d9ccff; text-transform:uppercase; text-shadow:0 2px 5px #000}
+#orbs{display:flex; justify-content:center; gap:6px; margin:7px 0 12px; flex-wrap:wrap}
+.orb{width:24px; height:24px; border-radius:50%; border:2px solid #cfc0ff;
+  background:radial-gradient(circle at 35% 30%,#e2d6ff,#6d4bd8 70%); box-shadow:0 0 12px rgba(150,110,255,.9)}
+.orb.spent{background:#241d45; box-shadow:none; border-color:#554a85}
+.btn{font-family:inherit; cursor:pointer; border-radius:12px; border:2px solid var(--gold);
+  background:linear-gradient(180deg,#8a5a17,#6b420d); color:#fff3d6; padding:11px 22px; font-size:17px;
+  letter-spacing:.08em; font-variant:small-caps; box-shadow:0 8px 18px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.4);
+  transition:transform .12s, filter .12s}
+.btn:hover:not(:disabled){filter:brightness(1.18); transform:translateY(-2px)}
+.btn:disabled{filter:grayscale(.7) brightness(.65); cursor:default}
+.btn.big{font-size:23px; padding:14px 42px}
+.btn.ghost{background:rgba(16,14,44,.75); font-size:15px; padding:8px 16px}
+#endTurn{width:150px}
+#endTurn .hint{display:block; font-size:11px; letter-spacing:.18em; opacity:.8; margin-top:2px}
+/* ---------- chrome ---------- */
+#chrome{position:absolute; top:16px; right:20px; z-index:20; display:flex; gap:8px}
+#chrome button{font-family:inherit; cursor:pointer; background:rgba(14,12,40,.85); color:#ffe9b0;
+  border:1.5px solid rgba(232,194,104,.7); border-radius:10px; padding:7px 13px; font-size:14px}
+#chrome button:hover{background:rgba(52,40,110,.9)}
+#brand{position:absolute; top:18px; left:24px; z-index:20; font-size:17px; letter-spacing:.3em;
+  color:rgba(255,233,176,.85); font-variant:small-caps; text-shadow:0 2px 6px #000}
+/* ---------- overlays ---------- */
+.overlay{position:absolute; inset:0; z-index:30; display:none; align-items:center; justify-content:center;
+  background:radial-gradient(ellipse at 50% 42%, rgba(24,18,64,.55), rgba(4,6,22,.88) 78%)}
+.overlay.show{display:flex}
+.panel{text-align:center; max-width:660px; padding:38px 52px; border-radius:22px;
+  background:linear-gradient(180deg,rgba(30,24,74,.96),rgba(14,12,44,.97));
+  border:3px solid var(--gold); box-shadow:0 30px 70px rgba(0,0,0,.75), inset 0 0 60px rgba(109,75,216,.25)}
+.panel h1{font-size:64px; letter-spacing:.1em; font-variant:small-caps; line-height:1.05;
+  background:linear-gradient(180deg,#fff3cf,#e8c268 55%,#a87c28); -webkit-background-clip:text;
+  background-clip:text; color:transparent; filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+.panel h2{font-size:44px; letter-spacing:.08em; font-variant:small-caps; color:#ffe9b0}
+.panel .sub{font-size:18px; color:#d9ccff; margin:10px 0 6px; font-style:italic}
+.panel .rules{text-align:left; font-size:16.5px; line-height:1.55; color:#f0ead8; margin:16px auto 22px; max-width:540px}
+.panel .rules li{margin:5px 0 5px 20px}
+.panel .row{display:flex; gap:14px; justify-content:center; margin-top:20px; flex-wrap:wrap}
+.panel .stats{font-size:18px; color:#eaf6ee; line-height:1.7; margin-top:12px}
+.suitsRow{font-size:26px; letter-spacing:.5em; color:var(--gold); margin-bottom:8px}
+.float{position:absolute; z-index:25; font-size:34px; font-weight:bold; pointer-events:none;
+  text-shadow:0 3px 8px rgba(0,0,0,.8); animation:floatUp 1.15s ease-out forwards}
+@keyframes floatUp{0%{transform:translateY(0); opacity:0}15%{opacity:1}100%{transform:translateY(-84px); opacity:0}}
+@media (max-width:900px){
+  .card{width:118px; height:172px} .card .art{height:60px; font-size:38px}
+  #centerInfo{min-width:230px} #midRow{gap:14px} .who{min-width:150px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="table"><div id="feltSigil">✦</div></div>
+  <div id="brand">Arcana Duel</div>
+  <div id="chrome">
+    <button id="langBtn" title="Language / Bahasa">EN | ID</button>
+    <button id="muteBtn" title="Mute (M)">🔊</button>
+    <button id="helpBtn" title="Help (H)">? <span data-i18n="help">Help</span></button>
+  </div>
+
+  <section class="zone" id="oppZone">
+    <div class="bar">
+      <div class="avatar" id="oppAvatar">🌙</div>
+      <div class="who">
+        <div class="name" data-i18n="oppName">Nyx, Arcane Rival</div>
+        <div class="hpTrack"><div class="hpFill" id="oppHpFill"></div></div>
+        <div class="hpText" id="oppHpText"></div>
+      </div>
+      <div class="badges">
+        <span class="badge block" id="oppBlock">🛡 0</span>
+        <span class="badge poison" id="oppPoison">☠ 0</span>
+      </div>
+    </div>
+    <div class="hand" id="oppHand"></div>
+  </section>
+
+  <section class="zone" id="midZone">
+    <div id="midRow">
+      <div class="pile">
+        <div class="pileCard deck">✦</div>
+        <div class="count"><span data-i18n="deck">Deck</span> · <span id="deckCount">0</span></div>
+      </div>
+      <div id="centerInfo">
+        <div id="turnBanner"></div>
+        <div id="turnSub"></div>
+        <div id="log"></div>
+      </div>
+      <div class="pile">
+        <div class="pileCard discard" id="discardTop"><div class="mini">·</div><div class="miniName"></div></div>
+        <div class="count"><span data-i18n="discard">Discard</span> · <span id="discardCount">0</span></div>
+      </div>
+      <div id="energyBox">
+        <div id="energyLabel" data-i18n="energy">Energy</div>
+        <div id="orbs"></div>
+        <button class="btn" id="endTurn"><span data-i18n="endTurn">End Turn</span><span class="hint">SPACE</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="zone" id="playerZone">
+    <div class="hand" id="playerHand"></div>
+    <div class="bar">
+      <div class="avatar" id="playerAvatar">🔥</div>
+      <div class="who">
+        <div class="name" data-i18n="youName">You, Ember Adept</div>
+        <div class="hpTrack"><div class="hpFill" id="playerHpFill"></div></div>
+        <div class="hpText" id="playerHpText"></div>
+      </div>
+      <div class="badges">
+        <span class="badge block" id="playerBlock">🛡 0</span>
+        <span class="badge poison" id="playerPoison">☠ 0</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="overlay" id="titleOverlay">
+    <div class="panel">
+      <div class="suitsRow">♠ ♥ ♦ ♣</div>
+      <h1>Arcana Duel</h1>
+      <p class="sub" data-i18n="tagline">A card duel of ember &amp; aegis against Nyx, the Arcane Rival.</p>
+      <ul class="rules">
+        <li data-i18n="r1">Both duelists start at 30 HP. Reduce Nyx to 0 before she does the same to you.</li>
+        <li data-i18n="r2">Each turn your energy refills (it grows as the duel goes on) and you draw 2 cards. Play cards by clicking them or pressing 1–7.</li>
+        <li data-i18n="r3">🛡 Block absorbs damage and fades at the start of your next turn. ☠ Poison ignores block.</li>
+        <li data-i18n="r4">Press SPACE (or End Turn) when you are done — then Nyx plays her hand.</li>
+      </ul>
+      <div class="row">
+        <button class="btn big" id="startBtn" data-i18n="start">Begin the Duel</button>
+        <button class="btn ghost" id="titleHelpBtn" data-i18n="howTo">How to Play</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="helpOverlay">
+    <div class="panel">
+      <h2 data-i18n="howTo">How to Play</h2>
+      <ul class="rules">
+        <li data-i18n="h1">Goal: bring Nyx from 30 HP to 0. If your HP reaches 0, you lose.</li>
+        <li data-i18n="h2">Turns: you play first. At the start of your turn, poison ticks, your old block fades, energy refills, and you draw 2 cards (hand limit 7).</li>
+        <li data-i18n="h3">Energy starts at 3 and grows by 1 every two rounds, up to 6. A card's cost is the violet orb in its corner.</li>
+        <li data-i18n="h4">♠ Attack deals damage. ♣ Defend grants block. ♥ Heal restores HP. ♦/✦ Special cards poison, drain, or surge your energy.</li>
+        <li data-i18n="h5">When your deck runs out, your discard pile is shuffled back in. Nyx follows exactly the same rules.</li>
+        <li data-i18n="h6">Controls: click a card or press 1–7 · SPACE end turn · H help · M mute · R restart.</li>
+      </ul>
+      <div class="row"><button class="btn" id="closeHelpBtn" data-i18n="close">Close</button></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="endOverlay">
+    <div class="panel">
+      <div class="suitsRow" id="endSuits">♠ ♥ ♦ ♣</div>
+      <h2 id="endTitle"></h2>
+      <p class="sub" id="endSub"></p>
+      <div class="stats" id="endStats"></div>
+      <div class="row">
+        <button class="btn big" id="againBtn" data-i18n="again">Duel Again</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= Arcana Duel — an original card duel ================= */
+const DEFS = {
+  strike:  {cost:1, kind:'attack',  suit:'♠', icon:'⚔', dmg:5,
+            name:{en:'Ember Strike', id:'Serangan Bara'},
+            desc:{en:'Deal 5 damage.', id:'Beri 5 kerusakan.'}},
+  heavy:   {cost:2, kind:'attack',  suit:'♠', icon:'🪓', dmg:9,
+            name:{en:'Heavy Blow', id:'Hantaman Berat'},
+            desc:{en:'Deal 9 damage.', id:'Beri 9 kerusakan.'}},
+  fireball:{cost:3, kind:'attack',  suit:'♦', icon:'🔥', dmg:13,
+            name:{en:'Fireball', id:'Bola Api'},
+            desc:{en:'Deal 13 damage.', id:'Beri 13 kerusakan.'}},
+  meteor:  {cost:4, kind:'special', suit:'♦', icon:'☄', dmg:17,
+            name:{en:'Starfall', id:'Hujan Bintang'},
+            desc:{en:'Deal 17 damage.', id:'Beri 17 kerusakan.'}},
+  shield:  {cost:1, kind:'defend',  suit:'♣', icon:'🛡', block:6,
+            name:{en:'Oak Shield', id:'Perisai Ek'},
+            desc:{en:'Gain 6 block.', id:'Dapat 6 blok.'}},
+  aegis:   {cost:2, kind:'defend',  suit:'♣', icon:'🏰', block:11,
+            name:{en:'Aegis Wall', id:'Dinding Aegis'},
+            desc:{en:'Gain 11 block.', id:'Dapat 11 blok.'}},
+  heal:    {cost:2, kind:'heal',    suit:'♥', icon:'✚', heal:7,
+            name:{en:'Mend', id:'Pulihkan'},
+            desc:{en:'Restore 7 HP.', id:'Pulihkan 7 HP.'}},
+  drain:   {cost:2, kind:'heal',    suit:'♥', icon:'🩸', dmg:4, heal:4,
+            name:{en:'Soul Drain', id:'Sedot Jiwa'},
+            desc:{en:'Deal 4 damage, restore 4 HP.', id:'Beri 4 kerusakan, pulihkan 4 HP.'}},
+  venom:   {cost:1, kind:'special', suit:'♦', icon:'☠', dmg:2, poison:3,
+            name:{en:'Venom Dart', id:'Panah Bisa'},
+            desc:{en:'Deal 2 damage. Apply 3 poison.', id:'Beri 2 kerusakan. Beri 3 racun.'}},
+  surge:   {cost:0, kind:'special', suit:'✦', icon:'⚡', energy:1, draw:1,
+            name:{en:'Arcane Surge', id:'Lonjakan Arkana'},
+            desc:{en:'Gain 1 energy. Draw 1 card.', id:'Dapat 1 energi. Ambil 1 kartu.'}}
+};
+const DECK_RECIPE = [['strike',5],['heavy',4],['fireball',2],['meteor',1],['shield',4],
+                     ['aegis',2],['heal',3],['drain',2],['venom',2],['surge',1]];
+const KIND_LABEL = {attack:{en:'Attack',id:'Serang'}, defend:{en:'Defend',id:'Bertahan'},
+                    heal:{en:'Heal',id:'Sembuh'}, special:{en:'Special',id:'Spesial'}};
+const I18N = {
+  en:{help:'Help', oppName:'Nyx, Arcane Rival', youName:'You, Ember Adept', deck:'Deck', discard:'Discard',
+      energy:'Energy', endTurn:'End Turn', tagline:'A card duel of ember & aegis against Nyx, the Arcane Rival.',
+      r1:'Both duelists start at 30 HP. Reduce Nyx to 0 before she does the same to you.',
+      r2:'Each turn your energy refills (it grows as the duel goes on) and you draw 2 cards. Play cards by clicking them or pressing 1–7.',
+      r3:'🛡 Block absorbs damage and fades at the start of your next turn. ☠ Poison ignores block.',
+      r4:'Press SPACE (or End Turn) when you are done — then Nyx plays her hand.',
+      start:'Begin the Duel', howTo:'How to Play', close:'Close', again:'Duel Again',
+      h1:'Goal: bring Nyx from 30 HP to 0. If your HP reaches 0, you lose.',
+      h2:'Turns: you play first. At the start of your turn, poison ticks, your old block fades, energy refills, and you draw 2 cards (hand limit 7).',
+      h3:"Energy starts at 3 and grows by 1 every two rounds, up to 6. A card's cost is the violet orb in its corner.",
+      h4:'♠ Attack deals damage. ♣ Defend grants block. ♥ Heal restores HP. ♦/✦ Special cards poison, drain, or surge your energy.',
+      h5:'When your deck runs out, your discard pile is shuffled back in. Nyx follows exactly the same rules.',
+      h6:'Controls: click a card or press 1–7 · SPACE end turn · H help · M mute · R restart.',
+      yourTurn:'Your Turn', nyxTurn:"Nyx's Turn", round:'Round', playHint:'Click a card or press 1–7 · SPACE to end turn',
+      nyxHint:'Nyx is weaving her spells…', victory:'Victory!', defeat:'Defeat',
+      winSub:'Nyx bows to the Ember Adept. The arena is yours.',
+      loseSub:'Nyx smiles in the moonlight. Shuffle up and try again.',
+      stats:(t,c,d)=>'Rounds: '+t+' · Cards played: '+c+' · Damage dealt: '+d,
+      hp:'HP', logStart:'The duel begins. You move first!',
+      logPlay:(who,card)=>who+' plays '+card+'.',
+      logDmg:(who,n)=>who+' takes '+n+' damage.',
+      logBlock:(who,n)=>who+' gains '+n+' block.',
+      logHeal:(who,n)=>who+' restores '+n+' HP.',
+      logPoison:(who,n)=>who+' is poisoned ('+n+').',
+      logTick:(who,n)=>'Poison bites '+who+' for '+n+'.',
+      logSurge:(who)=>who+' surges with arcane energy.',
+      you:'You', nyx:'Nyx'},
+  id:{help:'Bantuan', oppName:'Nyx, Rival Arkana', youName:'Kamu, Adept Bara', deck:'Dek', discard:'Buangan',
+      energy:'Energi', endTurn:'Akhiri Giliran', tagline:'Duel kartu bara & aegis melawan Nyx, Rival Arkana.',
+      r1:'Kedua petarung mulai dengan 30 HP. Turunkan Nyx ke 0 sebelum dia melakukan hal yang sama padamu.',
+      r2:'Tiap giliran energimu terisi lagi (makin besar seiring duel) dan kamu mengambil 2 kartu. Mainkan kartu dengan klik atau tombol 1–7.',
+      r3:'🛡 Blok menyerap kerusakan dan hilang di awal giliranmu berikutnya. ☠ Racun menembus blok.',
+      r4:'Tekan SPASI (atau Akhiri Giliran) kalau sudah selesai — lalu Nyx memainkan kartunya.',
+      start:'Mulai Duel', howTo:'Cara Bermain', close:'Tutup', again:'Duel Lagi',
+      h1:'Tujuan: turunkan Nyx dari 30 HP ke 0. Kalau HP-mu mencapai 0, kamu kalah.',
+      h2:'Giliran: kamu jalan duluan. Di awal giliranmu, racun bekerja, blok lama hilang, energi terisi, dan kamu mengambil 2 kartu (maks. 7 di tangan).',
+      h3:'Energi mulai dari 3 dan naik 1 tiap dua ronde, maks. 6. Biaya kartu adalah orb ungu di sudutnya.',
+      h4:'♠ Serang memberi kerusakan. ♣ Bertahan memberi blok. ♥ Sembuh memulihkan HP. ♦/✦ Spesial meracuni, menyedot, atau menambah energi.',
+      h5:'Kalau dek habis, tumpukan buangan dikocok kembali. Nyx mengikuti aturan yang sama persis.',
+      h6:'Kontrol: klik kartu atau tekan 1–7 · SPASI akhiri giliran · H bantuan · M bisu · R ulang.',
+      yourTurn:'Giliranmu', nyxTurn:'Giliran Nyx', round:'Ronde', playHint:'Klik kartu atau tekan 1–7 · SPASI untuk akhiri giliran',
+      nyxHint:'Nyx sedang merapal mantra…', victory:'Menang!', defeat:'Kalah',
+      winSub:'Nyx membungkuk pada Adept Bara. Arena ini milikmu.',
+      loseSub:'Nyx tersenyum di cahaya bulan. Kocok lagi dan coba lagi.',
+      stats:(t,c,d)=>'Ronde: '+t+' · Kartu dimainkan: '+c+' · Kerusakan diberikan: '+d,
+      hp:'HP', logStart:'Duel dimulai. Kamu jalan duluan!',
+      logPlay:(who,card)=>who+' memainkan '+card+'.',
+      logDmg:(who,n)=>who+' menerima '+n+' kerusakan.',
+      logBlock:(who,n)=>who+' mendapat '+n+' blok.',
+      logHeal:(who,n)=>who+' memulihkan '+n+' HP.',
+      logPoison:(who,n)=>who+' teracuni ('+n+').',
+      logTick:(who,n)=>'Racun menggigit '+who+' sebesar '+n+'.',
+      logSurge:(who)=>who+' melonjak dengan energi arkana.',
+      you:'Kamu', nyx:'Nyx'}
+};
+let lang = 'en';
+const T = () => I18N[lang];
+const $ = id => document.getElementById(id);
+
+/* ---------- seeded RNG (deterministic for ?seed= / screenshots) ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+let rng = mulberry32(1);
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));
+  const t=arr[i];arr[i]=arr[j];arr[j]=t;}return arr;}
+
+/* ---------- state ---------- */
+function freshSide(){return {hp:30,maxHp:30,block:0,poison:0,energy:3,maxEnergy:3,deck:[],hand:[],discard:[]};}
+let S = null;
+function buildDeck(){const d=[];for(const [id,n] of DECK_RECIPE)for(let i=0;i<n;i++)d.push(id);return shuffle(d);}
+function newGame(seed){
+  rng = mulberry32(seed>>>0 || 1);
+  S = {player:freshSide(), opp:freshSide(), turn:1, phase:'player', busy:false,
+       log:[], stats:{cards:0, dmg:0}, lastDiscard:null};
+  S.player.deck = buildDeck(); S.opp.deck = buildDeck();
+  draw(S.player,5); draw(S.opp,5);
+  pushLog(T().logStart);
+}
+function draw(side,n){
+  for(let i=0;i<n;i++){
+    if(side.hand.length>=7) return;
+    if(side.deck.length===0){
+      if(side.discard.length===0) return;
+      side.deck = shuffle(side.discard.splice(0));
+    }
+    side.hand.push(side.deck.pop());
+  }
+}
+function pushLog(msg){S.log.push(msg); if(S.log.length>4)S.log.shift();}
+const whoName = side => side===S.player ? T().you : T().nyx;
+
+/* ---------- audio: tiny Web Audio synth, no assets ---------- */
+let actx=null, muted=false;
+function audio(){ if(!actx){ try{actx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} }
+  if(actx && actx.state==='suspended') actx.resume(); return actx; }
+function tone(freq,dur,type,vol,slideTo,delay){
+  if(muted) return; const ctx=audio(); if(!ctx) return;
+  const t0=ctx.currentTime+(delay||0), o=ctx.createOscillator(), g=ctx.createGain();
+  o.type=type||'sine'; o.frequency.setValueAtTime(freq,t0);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t0+dur);
+  g.gain.setValueAtTime(vol||0.16,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g).connect(ctx.destination); o.start(t0); o.stop(t0+dur+0.02);
+}
+const sfx = {
+  click:()=>tone(660,0.07,'triangle',0.10),
+  play: ()=>{tone(320,0.22,'triangle',0.14,720);},
+  hit:  ()=>{tone(150,0.28,'sawtooth',0.20,55); tone(90,0.32,'sine',0.24,45);},
+  block:()=>{tone(520,0.16,'square',0.08,380); tone(780,0.2,'triangle',0.10);},
+  heal: ()=>{tone(523,0.22,'sine',0.14); tone(784,0.3,'sine',0.14,null,0.1);},
+  poison:()=>tone(880,0.35,'sine',0.12,240),
+  surge:()=>{tone(440,0.18,'triangle',0.13,990);},
+  win:  ()=>[523,659,784,1047].forEach((f,i)=>tone(f,0.42,'triangle',0.16,null,i*0.14)),
+  lose: ()=>[392,330,262,196].forEach((f,i)=>tone(f,0.45,'triangle',0.16,null,i*0.16))
+};
+
+/* ---------- core rules ---------- */
+function dealDamage(target, amount, ignoreBlock, sourceSide){
+  let left = amount;
+  if(!ignoreBlock && target.block>0){
+    const absorbed = Math.min(target.block,left);
+    target.block -= absorbed; left -= absorbed;
+  }
+  target.hp = Math.max(0, target.hp-left);
+  if(sourceSide===S.player) S.stats.dmg += left;
+  return left;
+}
+function applyCard(side, foe, id){
+  const d = DEFS[id];
+  pushLog(T().logPlay(whoName(side), d.name[lang]));
+  if(d.dmg){
+    const dealt = dealDamage(foe, d.dmg, false, side);
+    pushLog(T().logDmg(whoName(foe), dealt));
+    floatText(foe===S.opp?'oppAvatar':'playerAvatar', '-'+dealt, '#ff8a7a');
+    shakeAvatar(foe===S.opp?'oppAvatar':'playerAvatar'); sfx.hit();
+  }
+  if(d.block){ side.block += d.block; pushLog(T().logBlock(whoName(side), d.block));
+    floatText(side===S.opp?'oppAvatar':'playerAvatar', '🛡 +'+d.block, '#9fd0ff'); sfx.block(); }
+  if(d.heal){
+    const healed = Math.min(d.heal, side.maxHp-side.hp);
+    side.hp += healed; pushLog(T().logHeal(whoName(side), healed));
+    floatText(side===S.opp?'oppAvatar':'playerAvatar', '+'+healed+' HP', '#a5e8a0'); sfx.heal();
+  }
+  if(d.poison){ foe.poison += d.poison; pushLog(T().logPoison(whoName(foe), d.poison)); sfx.poison(); }
+  if(d.energy || d.draw){
+    if(d.energy) side.energy += d.energy;
+    if(d.draw) draw(side, d.draw);
+    pushLog(T().logSurge(whoName(side))); sfx.surge();
+  }
+  S.lastDiscard = id;
+}
+function checkEnd(){
+  if(S.opp.hp<=0 || S.player.hp<=0){
+    S.phase='over';
+    const won = S.opp.hp<=0;
+    $('endTitle').textContent = won ? '🏆 '+T().victory : '🌙 '+T().defeat;
+    $('endSub').textContent = won ? T().winSub : T().loseSub;
+    $('endStats').textContent = T().stats(S.turn, S.stats.cards, S.stats.dmg) +
+      ' · ' + T().you + ' ' + S.player.hp + '/' + S.player.maxHp + ' HP · Nyx ' +
+      S.opp.hp + '/' + S.opp.maxHp + ' HP';
+    $('endOverlay').classList.add('show');
+    if(won) sfx.win(); else sfx.lose();
+    render(); return true;
+  }
+  return false;
+}
+function startTurn(side){
+  if(side.poison>0){
+    const tick = side.poison;
+    dealDamage(side, tick, true, side===S.player?S.opp:S.player);
+    pushLog(T().logTick(whoName(side), tick));
+    floatText(side===S.opp?'oppAvatar':'playerAvatar', '☠ -'+tick, '#c4f07a');
+    side.poison = Math.max(0, side.poison-1);
+    if(checkEnd()) return false;
+  }
+  side.block = 0;
+  side.maxEnergy = Math.min(6, 3 + Math.floor((S.turn-1)/2));
+  side.energy = side.maxEnergy;
+  draw(side,2);
+  return true;
+}
+function playFromHand(side, foe, index){
+  const id = side.hand[index]; if(!id) return false;
+  const d = DEFS[id];
+  if(d.cost > side.energy) return false;
+  side.energy -= d.cost;
+  side.hand.splice(index,1);
+  side.discard.push(id);
+  if(side===S.player) S.stats.cards++;
+  sfx.play();
+  applyCard(side, foe, id);
+  render();
+  checkEnd();
+  return true;
+}
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+async function aiTurn(){
+  S.phase='ai'; S.busy=true; render();
+  await sleep(750);
+  if(!startTurn(S.opp)){S.busy=false; render(); return;}
+  render(); await sleep(550);
+  let guard=0;
+  while(S.phase==='ai' && guard++<12){
+    const idx = chooseAiCard();
+    if(idx<0) break;
+    playFromHand(S.opp, S.player, idx);
+    if(S.phase==='over') break;
+    await sleep(850);
+  }
+  S.busy=false;
+  if(S.phase==='over'){render(); return;}
+  S.turn++;
+  S.phase='player';
+  if(startTurn(S.player)) render(); else render();
+}
+function chooseAiCard(){
+  const me=S.opp, foe=S.player; let best=-1, bestScore=0;
+  me.hand.forEach((id,i)=>{
+    const d=DEFS[id]; if(d.cost>me.energy) return;
+    let score = 1 + (d.dmg||0)*1.1 + (d.block||0)*0.75 + (d.poison||0)*1.6 + (d.energy||0)*2 + (d.draw||0)*1.5;
+    if(d.heal) score += (me.hp<=16 ? d.heal*1.5 : d.heal*0.25);
+    if(d.dmg && d.dmg >= foe.hp + foe.block) score += 100;        // lethal: take it
+    if(d.block && foe.hand.length>=4) score += 2;                  // brace for a big hand
+    if(d.cost===0) score += 3;                                     // free cards first
+    score += rng()*1.4;                                            // a little personality
+    if(score>bestScore){bestScore=score; best=i;}
+  });
+  return best;
+}
+function endPlayerTurn(){
+  if(S.phase!=='player' || S.busy) return;
+  sfx.click();
+  aiTurn();
+}
+
+/* ---------- rendering ---------- */
+function floatText(anchorId, text, color){
+  const a=$(anchorId); if(!a) return;
+  const r=a.getBoundingClientRect(), el=document.createElement('div');
+  el.className='float'; el.textContent=text; el.style.color=color;
+  el.style.left=(r.left+r.width/2-30)+'px'; el.style.top=(r.top-14)+'px';
+  document.body.appendChild(el); setTimeout(()=>el.remove(),1200);
+}
+function shakeAvatar(id){const a=$(id); a.classList.remove('hit'); void a.offsetWidth; a.classList.add('hit');}
+function renderSide(side, prefix){
+  const fill=$(prefix+'HpFill');
+  fill.style.width = (100*side.hp/side.maxHp)+'%';
+  fill.classList.toggle('low', side.hp<=9);
+  $(prefix+'HpText').textContent = side.hp+' / '+side.maxHp+' '+T().hp;
+  const b=$(prefix+'Block'), p=$(prefix+'Poison');
+  b.textContent='🛡 '+side.block; b.classList.toggle('on', side.block>0);
+  p.textContent='☠ '+side.poison; p.classList.toggle('on', side.poison>0);
+}
+function render(){
+  renderSide(S.player,'player'); renderSide(S.opp,'opp');
+  // opponent hand: face-down fan
+  const oh=$('oppHand'); oh.innerHTML='';
+  S.opp.hand.forEach((_,i)=>{
+    const el=document.createElement('div'); el.className='back';
+    const mid=(S.opp.hand.length-1)/2;
+    el.style.transform='rotate('+((i-mid)*6)+'deg) translateY('+(Math.abs(i-mid)*5)+'px)';
+    oh.appendChild(el);
+  });
+  // player hand: face-up, playable
+  const ph=$('playerHand'); ph.innerHTML='';
+  S.player.hand.forEach((id,i)=>{
+    const d=DEFS[id], mid=(S.player.hand.length-1)/2;
+    const btn=document.createElement('button');
+    btn.className='card '+d.kind;
+    btn.disabled = !(S.phase==='player' && !S.busy && d.cost<=S.player.energy);
+    btn.style.transform='rotate('+((i-mid)*3.2)+'deg) translateY('+(Math.abs(i-mid)*7)+'px)';
+    btn.innerHTML =
+      '<span class="cost">'+d.cost+'</span><span class="suit">'+d.suit+'</span>'+
+      '<div class="art">'+d.icon+'</div>'+
+      '<div class="cname">'+d.name[lang]+'</div>'+
+      '<div class="kind">'+d.suit+' '+KIND_LABEL[d.kind][lang]+'</div>'+
+      '<div class="desc">'+d.desc[lang]+'</div>'+
+      '<span class="key">'+(i+1)+'</span>';
+    btn.addEventListener('click',()=>{ btn.classList.add('played');
+      setTimeout(()=>playFromHand(S.player,S.opp,i),160); });
+    ph.appendChild(btn);
+  });
+  // piles (your deck / discard)
+  $('deckCount').textContent=S.player.deck.length;
+  $('discardCount').textContent=S.player.discard.length;
+  const top=$('discardTop');
+  if(S.lastDiscard){
+    top.innerHTML='<div class="mini">'+DEFS[S.lastDiscard].icon+'</div>'+
+      '<div class="miniName">'+DEFS[S.lastDiscard].name[lang]+'</div>';
+  } else top.innerHTML='<div class="mini">·</div><div class="miniName"></div>';
+  // energy orbs
+  const orbs=$('orbs'); orbs.innerHTML='';
+  const total=Math.max(S.player.maxEnergy, S.player.energy);
+  for(let i=0;i<total;i++){
+    const o=document.createElement('div');
+    o.className='orb'+(i<S.player.energy?'':' spent'); orbs.appendChild(o);
+  }
+  // banner + log
+  $('turnBanner').textContent =
+    S.phase==='player' ? '⚔ '+T().yourTurn : S.phase==='ai' ? '🌙 '+T().nyxTurn : '✦';
+  $('turnSub').textContent = T().round+' '+S.turn+' · '+
+    (S.phase==='player' ? T().playHint : S.phase==='ai' ? T().nyxHint : '');
+  $('log').innerHTML = S.log.map(m=>'<div>'+m+'</div>').join('');
+  $('endTurn').disabled = !(S.phase==='player' && !S.busy);
+}
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const v=T()[el.getAttribute('data-i18n')]; if(typeof v==='string') el.textContent=v;
+  });
+  $('langBtn').textContent = lang==='en' ? 'EN | id' : 'en | ID';
+  if(S) render();
+}
+
+/* ---------- screenshot / deterministic states: ?shot=title|play|win|loss&seed=1 ---------- */
+function shotState(kind, seed){
+  newGame(seed);
+  if(kind==='title'){ S.phase='title'; $('titleOverlay').classList.add('show'); render(); return; }
+  // a believable mid-duel tableau, identical every load
+  S.turn=4;
+  S.player.hp=22; S.player.block=5; S.player.maxEnergy=4; S.player.energy=3;
+  S.player.hand=['fireball','shield','heal','strike','surge'];
+  S.player.deck=S.player.deck.slice(0,14);
+  S.player.discard=['strike','shield','venom','heavy','shield','strike','drain'];
+  S.opp.hp=17; S.opp.block=0; S.opp.poison=3; S.opp.maxEnergy=4; S.opp.energy=4;
+  S.opp.hand=['heavy','aegis','drain','strike','heal'];
+  S.opp.deck=S.opp.deck.slice(0,13);
+  S.opp.discard=['strike','shield','heavy','shield','strike','venom','shield','heavy'];
+  S.lastDiscard='venom';
+  S.stats={cards:6, dmg:15};
+  S.log=[T().logPlay(T().nyx, DEFS.heavy.name[lang]), T().logDmg(T().you,4),
+         T().logPlay(T().you, DEFS.venom.name[lang]), T().logPoison('Nyx',3)];
+  S.phase='player';
+  if(kind==='win'){ S.opp.hp=0; S.player.hp=14; render(); checkEnd(); return; }
+  if(kind==='loss'){ S.player.hp=0; S.opp.hp=9; render(); checkEnd(); return; }
+  render();
+}
+
+/* ---------- wiring ---------- */
+function startDuel(seed){
+  $('titleOverlay').classList.remove('show');
+  $('endOverlay').classList.remove('show');
+  $('helpOverlay').classList.remove('show');
+  newGame(seed===undefined ? (Math.random()*1e9)|0 : seed);
+  S.phase='player'; render();
+}
+$('startBtn').addEventListener('click',()=>{sfx.click(); startDuel();});
+$('againBtn').addEventListener('click',()=>{sfx.click(); startDuel();});
+$('endTurn').addEventListener('click',e=>{e.currentTarget.blur(); endPlayerTurn();});
+$('helpBtn').addEventListener('click',()=>{sfx.click(); $('helpOverlay').classList.add('show');});
+$('titleHelpBtn').addEventListener('click',()=>{sfx.click(); $('helpOverlay').classList.add('show');});
+$('closeHelpBtn').addEventListener('click',()=>{sfx.click(); $('helpOverlay').classList.remove('show');});
+$('langBtn').addEventListener('click',()=>{lang = lang==='en'?'id':'en'; applyLang(); sfx.click();});
+$('muteBtn').addEventListener('click',toggleMute);
+function toggleMute(){ muted=!muted; $('muteBtn').textContent = muted?'🔇':'🔊'; if(!muted)sfx.click(); }
+document.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(k===' '||k==='enter'){ e.preventDefault();
+    if($('titleOverlay').classList.contains('show')) startDuel();
+    else if($('endOverlay').classList.contains('show')) startDuel();
+    else endPlayerTurn(); return; }
+  if(k==='h'){ $('helpOverlay').classList.toggle('show'); return; }
+  if(k==='m'){ toggleMute(); return; }
+  if(k==='r'){ startDuel(); return; }
+  if(k==='escape'){ $('helpOverlay').classList.remove('show'); return; }
+  const n=parseInt(k,10);
+  if(n>=1 && n<=7 && S && S.phase==='player' && !S.busy){
+    const id=S.player.hand[n-1];
+    if(id && DEFS[id].cost<=S.player.energy) playFromHand(S.player,S.opp,n-1);
+  }
+});
+
+/* ---------- boot ---------- */
+const params=new URLSearchParams(location.search);
+const seedParam=parseInt(params.get('seed')||'1',10);
+applyLang();
+const shot=params.get('shot');
+if(shot==='title'||shot==='play'||shot==='win'||shot==='loss') shotState(shot, seedParam);
+else if(params.has('seed')){ newGame(seedParam); S.phase='title'; $('titleOverlay').classList.add('show'); render(); }
+else { newGame((Math.random()*1e9)|0); S.phase='title'; $('titleOverlay').classList.add('show'); render(); }
+</script>
+</body>
+</html>
